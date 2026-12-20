@@ -8,7 +8,7 @@ Everything is in one file. No build step, no backend, no tracking.
 
 ## Players
 
-Pick 1 to 6 seats on the start screen, and set any seat to Human or Computer.
+Pick 1 to 6 seats on the start screen, type a name for each (up to 14 characters), and set any seat to Human or Computer.
 
 - **2 to 6 players** — the normal game to 200 points. Human seats are hot-seat: pass the phone between turns.
 - **Solo** — the challenge printed in the rulebook itself: score 200 points inside five rounds.

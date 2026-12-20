@@ -57,7 +57,11 @@ footer{
   display:flex;align-items:center;gap:9px;padding:9px 11px;margin-bottom:7px;
   background:var(--panel);border:1px solid var(--line);border-radius:11px;
 }
-.seat .nm{font-weight:600;font-size:14px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seat input.name{
+  flex:1;min-width:0;background:#0b2019;border:1px solid var(--line);border-radius:8px;
+  color:var(--ink);font:inherit;font-size:14px;font-weight:600;padding:9px 10px;
+}
+.seat input.name:focus{outline:none;border-color:var(--gold)}
 .seg{display:flex;background:#0b2019;border-radius:8px;padding:2px;border:1px solid var(--line)}
 .seg button{padding:6px 10px;border-radius:6px;font-size:12px;font-weight:600;color:var(--muted)}
 .seg button.on{background:var(--panel2);color:var(--ink);box-shadow:0 0 0 1px var(--line) inset}
@@ -185,9 +189,9 @@ footer{
     </div>
 
     <div class="field">
-      <div class="label">Seats</div>
+      <div class="label">Seats and names</div>
       <div id="seats"></div>
-      <div class="hint" style="margin-top:8px">Human seats share the screen — pass the phone between turns. Any seat can be a computer.</div>
+      <div class="hint" style="margin-top:8px">Type a name for each seat, or leave the defaults. Human seats share the screen — pass the phone between turns.</div>
     </div>
 
     <button class="go" id="startBtn">Deal me in</button>
@@ -254,11 +258,14 @@ function cardName(c){
 /* ---------------- state ---------------- */
 const G = {
   players:[], deck:[], discard:[], round:1, dealer:0, turn:0,
-  phase:"setup", flip7:-1, solo:false, log:[], busy:false, seatCount:3, seatTypes:[], gen:0
+  phase:"setup", flip7:-1, solo:false, log:[], busy:false, seatCount:3, seatTypes:[], seatNames:[], gen:0
 };
 
 function makePlayer(name,isHuman){
-  return {name,isHuman,total:0,cards:[],actions:[],state:"active",secondChance:false,history:[]};
+  return {name:esc(name),isHuman,total:0,cards:[],actions:[],state:"active",secondChance:false,history:[]};
+}
+function esc(s){
+  return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 function P(i){ return G.players[i]; }
 function isActive(i){ return P(i).state==="active"; }
@@ -694,7 +701,10 @@ async function runGame(gen){
 }
 
 /* ---------------- setup ---------------- */
-const CPU_NAMES=["Ada","Ravi","Mira","Kai","Zoe","Nils"];
+function defaultSeatName(i,human){
+  if(i===0) return human?"You":"Computer 1";
+  return (human?"Player ":"Computer ")+(i+1);
+}
 const RULES_HTML=
  '<h2>Flip 7 — the rules</h2>'
 +'<div class="sub2">Fan implementation. Rules and deck from the official rulebook, The Op, Ruleset Edition 3.1, by Eric Olsen.</div>'
@@ -720,26 +730,29 @@ function renderSetup(){
   for(let i=0;i<G.seatCount;i++){
     if(G.seatTypes[i]===undefined) G.seatTypes[i]=false;
     const human=G.seatTypes[i];
-    const label="Seat "+(i+1);
-    html+='<div class="seat"><span class="nm">'+label+'</span>'
+    if(!G.seatNames[i]) G.seatNames[i]=defaultSeatName(i,human);
+    html+='<div class="seat">'
+      +'<input class="name" data-i="'+i+'" maxlength="14" autocomplete="off" '
+      +'aria-label="Seat '+(i+1)+' name" value="'+esc(G.seatNames[i])+'">'
       +'<div class="seg"><button data-h="'+i+'" class="'+(human?"on":"")+'">Human</button>'
       +'<button data-c="'+i+'" class="'+(human?"":"on")+'">Computer</button></div></div>';
   }
   $("seats").innerHTML=html;
-  $("seats").querySelectorAll("[data-h]").forEach(b=>{ b.onclick=()=>{ G.seatTypes[parseInt(b.dataset.h,10)]=true; renderSetup(); }; });
-  $("seats").querySelectorAll("[data-c]").forEach(b=>{ b.onclick=()=>{ G.seatTypes[parseInt(b.dataset.c,10)]=false; renderSetup(); }; });
+  $("seats").querySelectorAll("input.name").forEach(inp=>{
+    inp.addEventListener("input",()=>{ G.seatNames[+inp.dataset.i]=inp.value; });
+  });
+  const swap=(i,human)=>{ if(G.seatNames[i]===defaultSeatName(i,!human)) G.seatNames[i]=defaultSeatName(i,human); };
+  $("seats").querySelectorAll("[data-h]").forEach(b=>{ b.onclick=()=>{ const i=+b.dataset.h; swap(i,true); G.seatTypes[i]=true; renderSetup(); }; });
+  $("seats").querySelectorAll("[data-c]").forEach(b=>{ b.onclick=()=>{ const i=+b.dataset.c; swap(i,false); G.seatTypes[i]=false; renderSetup(); }; });
 }
 
 function startGame(){
   G.solo=(G.seatCount===1);
   G.players=[];
-  let cpu=0,humans=0;
   for(let i=0;i<G.seatCount;i++){
     const human=G.solo?true:G.seatTypes[i];
-    let name;
-    if(human){ humans++; name=humans===1?"You":"Player "+(i+1); }
-    else name=CPU_NAMES[cpu++%CPU_NAMES.length];
-    G.players.push(makePlayer(name,human));
+    const typed=(G.seatNames[i]||"").trim().slice(0,14);
+    G.players.push(makePlayer(typed||defaultSeatName(i,human),human));
   }
   G.deck=shuffle(buildDeck()); G.discard=[]; G.round=1; G.dealer=0; G.turn=0;
   G.log=[]; G.flip7=-1; G.pending=null; G.roundEnd=null; G.phase="round";
