@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f2b21">
+<title>Flip 7</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0c231b; --panel:#12352a; --panel2:#17402f; --line:#235340;
+  --ink:#eef5f0; --muted:#8fb3a3; --gold:#f2c14e; --red:#d9484a;
+  --blue:#3b82c4; --orange:#e07a2f; --green:#2f9e5f; --violet:#7d5cc6;
+}
+html,body{height:100%}
+body{
+  margin:0;background:radial-gradient(circle at 50% -10%,#17402f 0%,#0c231b 60%) fixed;
+  color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  display:flex;flex-direction:column;height:100dvh;overflow:hidden;
+}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+h1,h2,h3{margin:0;font-weight:700}
+.hide{display:none!important}
+
+/* ---------- header ---------- */
+header{
+  flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:10px 12px;
+  padding-top:calc(10px + env(safe-area-inset-top));
+  border-bottom:1px solid var(--line);background:rgba(12,35,27,.85);backdrop-filter:blur(6px);
+}
+.logo{font-weight:800;letter-spacing:.5px;font-size:17px}
+.logo b{color:var(--gold)}
+.meta{font-size:11.5px;color:var(--muted);margin-left:auto;text-align:right;line-height:1.25}
+.meta b{color:var(--ink)}
+
+/* ---------- scroll area ---------- */
+main{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 10px 4px}
+footer{
+  flex:0 0 auto;border-top:1px solid var(--line);background:rgba(12,35,27,.92);
+  padding:10px 10px calc(10px + env(safe-area-inset-bottom));
+}
+
+/* ---------- setup ---------- */
+.setup{padding:8px 4px 20px;max-width:520px;margin:0 auto}
+.setup h1{font-size:26px;letter-spacing:.5px}
+.setup h1 b{color:var(--gold)}
+.sub{color:var(--muted);font-size:13px;margin:6px 0 18px}
+.field{margin-bottom:16px}
+.label{font-size:11px;text-transform:uppercase;letter-spacing:.9px;color:var(--muted);margin-bottom:7px}
+.counts{display:flex;gap:7px}
+.counts button{
+  flex:1;padding:12px 0;border-radius:11px;background:var(--panel);border:1px solid var(--line);
+  font-weight:700;font-size:16px;
+}
+.counts button.on{background:var(--gold);color:#231a00;border-color:var(--gold)}
+.seat{
+  display:flex;align-items:center;gap:9px;padding:9px 11px;margin-bottom:7px;
+  background:var(--panel);border:1px solid var(--line);border-radius:11px;
+}
+.seat .nm{font-weight:600;font-size:14px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.seg{display:flex;background:#0b2019;border-radius:8px;padding:2px;border:1px solid var(--line)}
+.seg button{padding:6px 10px;border-radius:6px;font-size:12px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--panel2);color:var(--ink);box-shadow:0 0 0 1px var(--line) inset}
+.go{
+  width:100%;padding:15px;border-radius:13px;background:var(--gold);color:#231a00;
+  font-weight:800;font-size:16px;letter-spacing:.3px;margin-top:6px;
+}
+.hint{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.45}
+.hint a{color:var(--gold)}
+
+/* ---------- player rows ---------- */
+.prow{
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:8px 10px;margin-bottom:8px;transition:border-color .15s,background .15s;
+}
+.prow.turn{border-color:var(--gold);background:var(--panel2);box-shadow:0 0 0 1px var(--gold)}
+.prow.out{opacity:.62}
+.phead{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.pname{font-weight:700;font-size:14px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pname .ai{font-size:10px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:1px 4px;margin-left:5px;vertical-align:1px}
+.ptot{font-size:12px;color:var(--muted);white-space:nowrap}
+.ptot b{color:var(--gold);font-size:14px}
+.pts{font-size:12px;font-weight:700;padding:2px 7px;border-radius:6px;background:#0b2019;border:1px solid var(--line);white-space:nowrap}
+.chip{font-size:10px;font-weight:800;letter-spacing:.6px;padding:2px 6px;border-radius:5px;text-transform:uppercase}
+.chip.active{background:#1d4f38;color:#9be3b6}
+.chip.stayed{background:#2a3f56;color:#a9cdf0}
+.chip.busted{background:#4a1c1d;color:#ff9d9e}
+.chip.frozen{background:#1e3b52;color:#9fd4f5}
+.chip.flip7{background:#5a4310;color:var(--gold)}
+.cards{display:flex;flex-wrap:wrap;gap:4px;min-height:34px;align-items:flex-start}
+.cards .empty{font-size:12px;color:#5f7d6f;padding:6px 2px}
+.sc{font-size:10px;font-weight:700;color:#ffb4b5;border:1px solid #7d3335;background:#3a1618;border-radius:6px;padding:3px 6px;align-self:center}
+
+/* ---------- card tiles ---------- */
+.card{
+  width:31px;height:42px;border-radius:6px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;font-weight:800;font-size:15px;
+  border:1px solid rgba(0,0,0,.35);box-shadow:0 1px 2px rgba(0,0,0,.35);flex:0 0 auto;
+}
+.card.num{background:linear-gradient(180deg,#fdfdf6,#e8e6d8);color:#16281f}
+.card.num.zero{background:linear-gradient(180deg,#dfe9e3,#c8d6cd)}
+.card.mod{background:linear-gradient(180deg,#f5a44a,#dd7a1e);color:#3a1c00;font-size:13px}
+.card.act{font-size:9px;line-height:1.05;text-align:center;padding:2px;letter-spacing:.2px}
+.card.act.freeze{background:linear-gradient(180deg,#5b9bd8,#2f6ea8);color:#fff}
+.card.act.flip3{background:linear-gradient(180deg,#f2d35c,#d9b220);color:#3a2f00}
+.card.act.second{background:linear-gradient(180deg,#e0686b,#b93c40);color:#fff}
+.card.tiny{width:26px;height:35px;font-size:12.5px}
+.card.tiny.act{font-size:8px}
+.card.new{animation:pop .35s ease}
+@keyframes pop{0%{transform:scale(.4) rotate(-8deg);opacity:0}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+
+/* ---------- action bar ---------- */
+.bar{display:flex;gap:8px;align-items:stretch;max-width:560px;margin:0 auto}
+.bar .who{flex:1 1 100%;font-size:12.5px;color:var(--muted);text-align:center;margin-bottom:7px}
+.big{flex:1;padding:14px 8px;border-radius:12px;font-weight:800;font-size:16px;letter-spacing:.3px}
+.big.hit{background:var(--gold);color:#231a00}
+.big.stay{background:var(--panel2);border:1px solid var(--line)}
+.big:disabled{opacity:.35}
+.big.wide{flex:1 1 100%}
+.thinking{text-align:center;font-size:13px;color:var(--muted);padding:10px 0}
+.thinking span{display:inline-block;animation:blink 1.1s infinite}
+@keyframes blink{0%,100%{opacity:.35}50%{opacity:1}}
+
+/* ---------- log ---------- */
+.logbox{
+  max-width:560px;margin:0 auto 8px;background:#0a1d16;border:1px solid var(--line);
+  border-radius:10px;padding:7px 9px;max-height:96px;overflow-y:auto;font-size:12px;line-height:1.45;
+}
+.logbox div{color:#a9c6b7;padding:1px 0}
+.logbox div:last-child{color:var(--ink);font-weight:600}
+.logbox .hi{color:var(--gold);font-weight:700}
+
+/* ---------- modal ---------- */
+.modal{
+  position:fixed;inset:0;background:rgba(4,14,10,.82);display:flex;align-items:flex-end;
+  justify-content:center;z-index:50;padding:0;backdrop-filter:blur(3px);
+}
+.sheet{
+  width:100%;max-width:560px;background:var(--panel);border:1px solid var(--line);
+  border-bottom:0;border-radius:18px 18px 0 0;padding:16px 14px calc(18px + env(safe-area-inset-bottom));
+  max-height:88dvh;overflow-y:auto;animation:up .22s ease;
+}
+@keyframes up{from{transform:translateY(28px);opacity:.5}to{transform:none;opacity:1}}
+.sheet h2{font-size:17px;margin-bottom:4px}
+.sheet .sub2{font-size:12.5px;color:var(--muted);margin-bottom:14px}
+.pick{
+  display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:13px 12px;
+  background:var(--panel2);border:1px solid var(--line);border-radius:11px;margin-bottom:7px;font-weight:600;font-size:14px;
+}
+.pick .score{margin-left:auto;font-size:12px;color:var(--gold);font-weight:800}
+.pick:active{background:#1d4a37}
+.rows{margin:4px 0 14px}
+.rrow{display:flex;align-items:center;gap:8px;padding:9px 2px;border-bottom:1px solid var(--line);font-size:14px}
+.rrow:last-child{border-bottom:0}
+.rrow .rname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.rrow .rdet{font-size:11.5px;color:var(--muted);text-align:right;line-height:1.3}
+.rrow .rval{font-weight:800;font-size:15px;color:var(--gold);min-width:38px;text-align:right}
+.rrow.zero .rval{color:var(--muted)}
+.rrow .bump{font-size:11px;color:var(--green);font-weight:700}
+.banner{
+  text-align:center;padding:14px 10px;border-radius:12px;background:linear-gradient(180deg,#5a4310,#3d2d08);
+  border:1px solid #8a6a18;margin-bottom:14px;
+}
+.banner .t{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:#f6d67f}
+.banner .n{font-size:22px;font-weight:800;margin-top:3px}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">FLIP<b>7</b></div>
+  <div class="meta" id="meta"></div>
+</header>
+
+<main id="main">
+  <section class="setup" id="setup">
+    <h1>FLIP<b>7</b></h1>
+    <div class="sub">Press your luck. Seven different numbers and the round ends in your favour.</div>
+
+    <div class="field">
+      <div class="label">Players</div>
+      <div class="counts" id="counts"></div>
+    </div>
+
+    <div class="field">
+      <div class="label">Seats</div>
+      <div id="seats"></div>
+      <div class="hint" style="margin-top:8px">Human seats share the screen — pass the phone between turns. Any seat can be a computer.</div>
+    </div>
+
+    <button class="go" id="startBtn">Deal me in</button>
+
+    <div class="hint">
+      First to <b>200 points</b> wins. Hit for another card, or stay and bank what you have.
+      Two of the same number and you bust. Solo is the rulebook's own challenge: score 200 in five rounds.<br><br>
+      Fan implementation of <i>Flip 7</i> (Eric Olsen, The Op). <a href="#rules" id="rulesLink">Full rules</a>
+    </div>
+  </section>
+
+  <section id="game" class="hide">
+    <div id="players"></div>
+  </section>
+</main>
+
+<footer id="footer" class="hide">
+  <div class="logbox" id="log"></div>
+  <div class="bar" id="bar"></div>
+</footer>
+
+<div id="modalRoot"></div>
+
+<script>
+"use strict";
+
+/* =====================================================================
+   Flip 7 — fan implementation.
+   Deck composition and rules per the official rulebook, The Op,
+   Ruleset Edition 3.1 (Eric Olsen):
+   cdn.svc.asmodee.net/production-asmodeeca/uploads/2026/10/25_FLIP_7_TB_RULES_C_ND_1.pdf
+   ===================================================================== */
+
+/* ---------------- deck ---------------- */
+/* 79 number cards: twelve 12s, eleven 11s ... one 1, one 0
+   6 score modifiers: +2 +4 +6 +8 +10 and x2 (one each)
+   9 action cards: Freeze x3, Flip Three x3, Second Chance x3
+   = 94 cards */
+function buildDeck(){
+  const d=[]; let id=0;
+  const add=(type,value,label,count)=>{
+    for(let i=0;i<count;i++) d.push({id:id++,type,value,label});
+  };
+  for(let n=0;n<=12;n++) add("number",n,String(n),n===0?1:n);
+  add("mod",2,"+2",1); add("mod",4,"+4",1); add("mod",6,"+6",1);
+  add("mod",8,"+8",1); add("mod",10,"+10",1); add("mod","x2","x2",1);
+  add("action","freeze","FREEZE",3);
+  add("action","flip3","FLIP 3",3);
+  add("action","second","2nd CHANCE",3);
+  return d;
+}
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+function cardName(c){
+  if(c.type==="number") return c.value===0?"0":"a "+c.value;
+  if(c.type==="mod") return "the "+c.label+" modifier";
+  if(c.value==="freeze") return "a Freeze";
+  if(c.value==="flip3") return "a Flip Three";
+  return "a Second Chance";
+}
+
+/* ---------------- state ---------------- */
+const G = {
+  players:[], deck:[], discard:[], round:1, dealer:0, turn:0,
+  phase:"setup", flip7:-1, solo:false, log:[], busy:false, seatCount:3, seatTypes:[], gen:0
+};
+
+function makePlayer(name,isHuman){
+  return {name,isHuman,total:0,cards:[],actions:[],state:"active",secondChance:false,history:[]};
+}
+function P(i){ return G.players[i]; }
+function isActive(i){ return P(i).state==="active"; }
+function numbersOf(i){ return P(i).cards.filter(c=>c.type==="number").map(c=>c.value); }
+function log(msg,hi){
+  G.log.push({msg,hi:!!hi});
+  if(G.log.length>60) G.log.shift();
+  renderLog();
+}
+
+/* ---------------- deck handling ---------------- */
+/* The deck is NOT reshuffled between rounds: cards played go to a discard
+   pile and the remaining deck passes to the next dealer. Only when the draw
+   pile runs out does the discard pile become a fresh deck. */
+function ensureDeck(){
+  if(G.deck.length===0 && G.discard.length>0){
+    G.deck=shuffle(G.discard.slice());
+    G.discard=[];
+    log("Deck ran out — the discarded cards are shuffled into a new deck.");
+  }
+}
+function drawTop(){
+  ensureDeck();
+  if(G.deck.length===0) return null;
+  return G.deck.pop();
+}
+function remainingOf(value){
+  let n=0;
+  for(const c of G.deck) if(c.type==="number"&&c.value===value) n++;
+  return n;
+}
+
+/* ---------------- scoring ---------------- */
+function roundScore(i){
+  const pl=P(i);
+  if(pl.state==="busted") return 0;
+  let sum=numbersOf(i).reduce((a,b)=>a+b,0);
+  if(pl.cards.some(c=>c.type==="mod"&&c.value==="x2")) sum*=2;
+  sum+=pl.cards.filter(c=>c.type==="mod"&&typeof c.value==="number").reduce((a,c)=>a+c.value,0);
+  if(pl.state==="flip7") sum+=15;
+  return sum;
+}
+function scoreBreakdown(i){
+  const pl=P(i);
+  if(pl.state==="busted") return "busted";
+  const nums=numbersOf(i);
+  const base=nums.reduce((a,b)=>a+b,0);
+  const hasX2=pl.cards.some(c=>c.type==="mod"&&c.value==="x2");
+  const plus=pl.cards.filter(c=>c.type==="mod"&&typeof c.value==="number").reduce((a,c)=>a+c.value,0);
+  const bits=[];
+  bits.push(nums.length?nums.join("+"):"0");
+  if(hasX2) bits.push("x2");
+  if(plus) bits.push("+"+plus);
+  if(pl.state==="flip7") bits.push("+15 Flip 7");
+  return bits.join(" ")+" = "+roundScore(i);
+}
+
+/* ---------------- card resolution ---------------- */
+/* Returns "ok" | "saved" | "bust" | "flip7" */
+async function give(i,card){
+  const pl=P(i);
+  if(card.type==="number"){
+    if(numbersOf(i).includes(card.value)){
+      if(pl.secondChance){
+        pl.secondChance=false;
+        G.discard.push(card);
+        log(pl.name+" draws a second "+card.value+" — Second Chance is discarded, so "+pl.name+" is saved.",true);
+        return "saved";
+      }
+      pl.state="busted";
+      pl.cards.push(card);
+      log(pl.name+" draws a second "+card.value+" and BUSTS — nothing scored this round.",true);
+      return "bust";
+    }
+    pl.cards.push(card);
+    if(numbersOf(i).length>=7) return "flip7";
+    return "ok";
+  }
+  if(card.type==="mod"){
+    pl.cards.push(card);
+    return "ok";
+  }
+  await playAction(i,card);
+  return "ok";
+}
+
+/* The player who receives an Action card plays it on any active player. */
+async function playAction(chooser,card){
+  const cp=P(chooser);
+  if(card.value==="second"){
+    if(!cp.secondChance){
+      cp.secondChance=true; cp.actions.push(card);
+      log(cp.name+" keeps a Second Chance card.");
+      return;
+    }
+    const cands=G.players.map((_,i)=>i).filter(i=>i!==chooser&&isActive(i)&&!P(i).secondChance);
+    if(cands.length===0){
+      G.discard.push(card);
+      log(cp.name+" already holds a Second Chance and no one else can take it — discarded.");
+      return;
+    }
+    const t=await askTarget(chooser,cands,card,"Give Second Chance to");
+    P(t).secondChance=true; P(t).actions.push(card);
+    log(cp.name+" passes Second Chance to "+P(t).name+".");
+    return;
+  }
+  const active=G.players.map((_,i)=>i).filter(isActive);
+  if(active.length===0) return;
+  let t;
+  if(active.length===1) t=active[0];
+  else t=await askTarget(chooser,active,card,card.value==="freeze"?"Freeze":"Flip Three");
+  if(card.value==="freeze"){
+    const tp=P(t);
+    tp.state="frozen"; tp.actions.push(card);
+    log(cp.name+" freezes "+tp.name+" — "+tp.name+" banks "+roundScore(t)+" and is out of the round.",true);
+    return;
+  }
+  /* Flip Three */
+  cp.actions.push(card);
+  log(cp.name+" plays Flip Three on "+P(t).name+".",true);
+  await flipThree(t);
+}
+
+/* Flip Three: the target must accept the next three cards, one at a time.
+   Stops early on a bust or on seven number cards. A revealed Flip Three or
+   Freeze waits until all three are drawn. A Second Chance is kept. */
+async function flipThree(t){
+  const queued=[];
+  let stop=false;
+  for(let n=0;n<3;n++){
+    if(!isActive(t)){ stop=true; break; }
+    const card=drawTop();
+    if(!card){ stop=true; break; }
+    log(P(t).name+" flips "+cardName(card)+" (Flip Three "+(n+1)+"/3).");
+    if(card.type==="action"&&(card.value==="freeze"||card.value==="flip3")){ queued.push(card); render(); continue; }
+    const r=await give(t,card);
+    render();
+    if(r==="bust"){ stop=true; break; }
+    if(r==="flip7"){ G.flip7=t; stop=true; break; }
+  }
+  let qi=0;
+  if(!stop){
+    for(;qi<queued.length;qi++){
+      if(!isActive(t)) break;
+      await playAction(t,queued[qi]);
+      render();
+    }
+  }
+  /* any Flip Three or Freeze left unresolved goes to the discard pile */
+  for(;qi<queued.length;qi++) G.discard.push(queued[qi]);
+}
+
+/* ---------------- turn / round flow ---------------- */
+function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+async function askChoice(i){
+  if(!P(i).isHuman){ await sleep(520); return aiChoice(i); }
+  return new Promise(res=>{ G.pending={kind:"choice",player:i,resolve:res}; render(); });
+}
+async function askTarget(chooser,cands,card,purpose){
+  if(!P(chooser).isHuman){ await sleep(460); return aiTarget(chooser,cands,card); }
+  return new Promise(res=>{ G.pending={kind:"target",chooser,cands,card,purpose,resolve:res}; render(); });
+}
+
+async function playRound(gen){
+  G.phase="round"; G.flip7=-1; G.turn=-1;
+  for(const pl of G.players){ pl.cards=[]; pl.actions=[]; pl.state="active"; pl.secondChance=false; }
+  log("Round "+G.round+" — "+P(G.dealer).name+" deals.",true);
+  render(); await sleep(340);
+
+  /* Deal one card to each player in turn order, starting with the dealer.
+     An Action card pauses the deal until it is resolved. */
+  for(let k=0;k<G.players.length;k++){
+    if(gen!==G.gen) return;
+    const pi=(G.dealer+k)%G.players.length;
+    if(!isActive(pi)) continue;
+    const card=drawTop(); if(!card) break;
+    log(P(pi).name+" is dealt "+cardName(card)+".");
+    render(); await sleep(190);
+    if(card.type==="action"){
+      /* Second Chance is kept by the player it was dealt to; Freeze and
+         Flip Three are played by the dealer, who chooses the target. */
+      if(card.value==="second") await playAction(pi,card);
+      else await playAction(G.dealer,card);
+    }
+    else { const r=await give(pi,card); if(r==="flip7") G.flip7=pi; }
+    render(); await sleep(150);
+    if(G.flip7>=0) break;
+  }
+
+  /* Hit or Stay, in turn order from the dealer, until nobody is active. */
+  if(G.flip7<0){
+    G.turn=G.dealer;
+    let guard=0;
+    while(guard++<5000){
+      if(gen!==G.gen) return;
+      if(!G.players.some((_,i)=>isActive(i))) break;
+      if(!isActive(G.turn)){ G.turn=(G.turn+1)%G.players.length; continue; }
+      const pi=G.turn;
+      render();
+      const choice=await askChoice(pi);
+      if(choice==="stay"){
+        P(pi).state="stayed";
+        log(P(pi).name+" stays and banks "+roundScore(pi)+" points.",true);
+      } else {
+        const card=drawTop();
+        if(!card) break;
+        log(P(pi).name+" hits: "+cardName(card)+".");
+        render(); await sleep(170);
+        const r=await give(pi,card);
+        render();
+        if(r==="flip7"){ G.flip7=pi; break; }
+      }
+      G.turn=(G.turn+1)%G.players.length;
+      await sleep(120);
+    }
+  }
+
+  if(G.flip7>=0){
+    P(G.flip7).state="flip7";
+    log("FLIP 7! "+P(G.flip7).name+" flips seven different numbers — the round ends and scores +15.",true);
+    render();
+  }
+}
+
+function clearTable(){
+  for(const pl of G.players){
+    for(const c of pl.cards) G.discard.push(c);
+    for(const c of pl.actions) G.discard.push(c);
+    pl.cards=[]; pl.actions=[]; pl.secondChance=false;
+  }
+}
+
+/* ---------------- AI ---------------- */
+function bustRisk(i){
+  const size=G.deck.length;
+  if(!size) return 0;
+  let risky=0;
+  for(const v of numbersOf(i)) risky+=remainingOf(v);
+  return risky/size;
+}
+function aiThreshold(n){
+  return n===0?1: n===1?0.62 : n===2?0.46 : n===3?0.37 : n===4?0.31 : n===5?0.27 : 0.23;
+}
+function aiChoice(i){
+  const nums=numbersOf(i);
+  if(P(i).cards.length===0) return "hit";
+  const risk=bustRisk(i);
+  if(nums.length===6) return risk<0.22?"hit":"stay";
+  let th=aiThreshold(nums.length);
+  const leader=Math.max.apply(null,G.players.map(p=>p.total));
+  const gap=leader-P(i).total;
+  if(gap>45) th+=0.09;
+  if(gap<=0) th-=0.03;
+  return risk<th?"hit":"stay";
+}
+function aiTarget(chooser,cands,card){
+  const others=cands.filter(i=>i!==chooser);
+  const pool=others.length?others:cands;
+  if(card.value==="freeze"){
+    const near=pool.filter(i=>numbersOf(i).length>=5);
+    if(near.length) return near.sort((a,b)=>numbersOf(b).length-numbersOf(a).length)[0];
+    return pool.slice().sort((a,b)=>roundScore(b)-roundScore(a))[0];
+  }
+  return pool.slice().sort((a,b)=>roundScore(b)-roundScore(a))[0];
+}
+
+/* ---------------- rendering ---------------- */
+const $=id=>document.getElementById(id);
+
+function cardHTML(c,tiny){
+  const t=tiny?" tiny":"";
+  if(c.type==="number") return '<div class="card num'+(c.value===0?" zero":"")+t+'">'+c.value+'</div>';
+  if(c.type==="mod") return '<div class="card mod'+t+'">'+c.label+'</div>';
+  const cls=c.value==="freeze"?"freeze":c.value==="flip3"?"flip3":"second";
+  const txt=c.value==="freeze"?"FREEZE":c.value==="flip3"?"FLIP<br>3":"2nd<br>CH";
+  return '<div class="card act '+cls+t+'">'+txt+'</div>';
+}
+function stateChip(s){
+  const map={active:"playing",stayed:"stayed",busted:"busted",frozen:"frozen",flip7:"flip 7"};
+  return '<span class="chip '+s+'">'+(map[s]||s)+'</span>';
+}
+function renderMeta(){
+  if(G.phase==="setup"){ $("meta").innerHTML=""; return; }
+  $("meta").innerHTML="Round <b>"+G.round+"</b>"+(G.solo?" / 5":"")+"<br>Deck <b>"+G.deck.length+"</b>";
+}
+function renderPlayers(){
+  const el=$("players");
+  el.innerHTML=G.players.map((pl,i)=>{
+    const cls=["prow"];
+    if(G.phase==="round"&&i===G.turn&&isActive(i)) cls.push("turn");
+    if(!isActive(i)) cls.push("out");
+    const nums=pl.cards.filter(c=>c.type==="number");
+    const mods=pl.cards.filter(c=>c.type==="mod");
+    const shown=nums.concat(mods);
+    let cards=shown.map(c=>cardHTML(c)).join("");
+    if(!shown.length) cards='<div class="empty">no cards</div>';
+    const sc=pl.secondChance?'<span class="sc">2nd CHANCE</span>':"";
+    const cur=(G.phase==="round")?'<span class="pts">'+roundScore(i)+'</span>':"";
+    return '<div class="'+cls.join(" ")+'">'
+      +'<div class="phead"><span class="pname">'+pl.name
+      +(pl.isHuman?"":'<span class="ai">CPU</span>')+'</span>'
+      +stateChip(pl.state)+cur
+      +'<span class="ptot"><b>'+pl.total+'</b> pts</span></div>'
+      +'<div class="cards">'+cards+sc+'</div></div>';
+  }).join("");
+}
+function renderLog(){
+  const el=$("log");
+  if(!el) return;
+  const recent=G.log.slice(-7);
+  el.innerHTML=recent.map((l,n)=>'<div'+(n===recent.length-1?' class="'+(l.hi?"hi":"")+'"':(l.hi?' class="hi"':''))+'>'+l.msg+'</div>').join("");
+  el.scrollTop=el.scrollHeight;
+}
+function renderBar(){
+  const bar=$("bar"), foot=$("footer");
+  if(G.phase==="setup"){ foot.classList.add("hide"); return; }
+  foot.classList.remove("hide");
+  const p=G.pending;
+  if(p&&p.kind==="choice"){
+    const i=p.player;
+    const canStay=P(i).cards.length>0;
+    bar.innerHTML='<div class="who">Your turn, '+P(i).name+' — you have '+roundScore(i)+' points in front of you</div>'
+      +'<button class="big hit" id="hitBtn">Hit</button>'
+      +'<button class="big stay" id="stayBtn"'+(canStay?"":" disabled")+'>Stay</button>';
+    $("hitBtn").onclick=()=>resolveChoice("hit");
+    if(canStay) $("stayBtn").onclick=()=>resolveChoice("stay");
+    return;
+  }
+  if(p&&p.kind==="target"){
+    bar.innerHTML='<div class="thinking">Choose who gets the '+p.card.label.toLowerCase()+'…</div>';
+    return;
+  }
+  if(G.phase==="over"){ bar.innerHTML='<button class="big wide" id="againBtn">Play again</button>'; $("againBtn").onclick=reset; return; }
+  if(G.turn<0){ bar.innerHTML='<div class="thinking">Dealing <span>…</span></div>'; return; }
+  const cur=G.players[G.turn];
+  bar.innerHTML='<div class="thinking">'+(cur?cur.name+" is deciding <span>…</span>":"")+'</div>';
+}
+function renderModal(){
+  const root=$("modalRoot");
+  if(G.roundEnd){
+    const e=G.roundEnd;
+    const rows=e.rows.map(r=>{
+      const pl=G.players[r.i];
+      return '<div class="rrow'+(r.pts===0?" zero":"")+'"><span class="rname">'+pl.name+'</span>'
+        +'<span class="rdet">'+r.det+'</span>'
+        +'<span class="rval">'+(r.pts>0?"+":"")+r.pts+'</span></div>';
+    }).join("");
+    root.innerHTML='<div class="modal"><div class="sheet">'
+      +'<h2>'+(e.gameOver?(e.win?"Game over":"Challenge over"):"Round "+G.round+" scored")+'</h2>'
+      +'<div class="sub2">'+(e.sub||"")+'</div>'
+      +'<div class="rows">'+rows+'</div>'
+      +'<div class="banner"><div class="t">'+(e.gameOver?"Final":"Standings")+'</div><div class="n">'+e.standings+'</div></div>'
+      +'<button class="go" id="nextBtn">'+(e.gameOver?"Play again":"Next round")+'</button>'
+      +'<div class="note">'+e.note+'</div>'
+      +'</div></div>';
+    $("nextBtn").onclick=()=>{ const r=G.roundEnd.resolve; G.roundEnd=null; render(); r(); };
+    return;
+  }
+  const p=G.pending;
+  if(p&&p.kind==="target"){
+    root.innerHTML='<div class="modal"><div class="sheet">'
+      +'<h2>'+p.purpose+'</h2>'
+      +'<div class="sub2">'+P(p.chooser).name+' plays '+p.card.label+' on an active player.</div>'
+      +p.cands.map(i=>'<button class="pick" data-t="'+i+'">'+P(i).name
+        +(i===p.chooser?' (you)':'')
+        +'<span class="score">'+roundScore(i)+' in front</span></button>').join("")
+      +'</div></div>';
+    root.querySelectorAll("[data-t]").forEach(b=>{ b.onclick=()=>resolveTarget(parseInt(b.dataset.t,10)); });
+    return;
+  }
+  root.innerHTML="";
+}
+function render(){
+  renderMeta(); renderPlayers(); renderLog(); renderBar(); renderModal();
+}
+
+/* ---------------- round end & game loop ---------------- */
+function resolveChoice(v){ const p=G.pending; if(!p) return; G.pending=null; p.resolve(v); render(); }
+function resolveTarget(i){ const p=G.pending; if(!p) return; G.pending=null; p.resolve(i); render(); }
+
+function standings(){
+  return G.players.map((p,i)=>({i,t:p.total})).sort((a,b)=>b.t-a.t)
+    .map(x=>G.players[x.i].name+" "+x.t).join(" · ");
+}
+
+function finishRound(){
+  const rows=[];
+  for(let i=0;i<G.players.length;i++){
+    const pts=roundScore(i);
+    G.players[i].total+=pts;
+    rows.push({i,pts,det:scoreBreakdown(i)});
+  }
+  const totals=G.players.map(p=>p.total);
+  const best=Math.max.apply(null,totals);
+  const leaders=G.players.filter(p=>p.total===best).length;
+
+  let gameOver,win=false,note="";
+  if(G.solo){
+    gameOver=(P(0).total>=200)||(G.round>=5);
+    win=P(0).total>=200;
+    note=win?"You beat the rulebook challenge: 200 points inside five rounds."
+            :"The challenge is 200 points inside five rounds. You finished on "+P(0).total+".";
+  }else{
+    gameOver=best>=200&&leaders===1;
+    win=true;
+    if(best>=200&&leaders>1){
+      note="Two or more players are tied on "+best+" — the rulebook does not name a winner on a tie, so another round decides it.";
+    }else if(!gameOver){
+      note="First to 200 or more at the end of a round wins. "+P(G.dealer).name+" deals next.";
+    }
+  }
+  return new Promise(res=>{
+    G.roundEnd={rows,gameOver,win,standings:standings(),note,sub:"Round "+G.round+" — scores for this round, then running totals",resolve:res};
+    render();
+  }).then(()=>{
+    if(gameOver){ G.phase="over"; render(); }
+    return gameOver;
+  });
+}
+
+async function runGame(gen){
+  while(true){
+    if(gen!==G.gen) return;
+    await playRound(gen);
+    if(gen!==G.gen) return;
+    const over=await finishRound();
+    if(over||gen!==G.gen) return;
+    clearTable();
+    G.round++;
+    G.dealer=(G.dealer+1)%G.players.length;
+  }
+}
+
+/* ---------------- setup ---------------- */
+const CPU_NAMES=["Ada","Ravi","Mira","Kai","Zoe","Nils"];
+const RULES_HTML=
+ '<h2>Flip 7 — the rules</h2>'
++'<div class="sub2">Fan implementation. Rules and deck from the official rulebook, The Op, Ruleset Edition 3.1, by Eric Olsen.</div>'
++'<div class="note">'
++'<b>Deck (94 cards).</b> Number cards: twelve 12s, eleven 11s, ten 10s, and so on down to one 1, plus a single 0 that scores nothing but counts as a number card. Six score modifiers, one each: +2, +4, +6, +8, +10 and x2. Nine action cards: three Freeze, three Flip Three, three Second Chance.<br><br>'
++'<b>Goal.</b> First to 200 points wins. You score the total of the number cards in front of you.<br><br>'
++'<b>Bust.</b> Draw a second card with the same number as one you already have and you bust — you score nothing for the round. The 0 is a number card and can bust you.<br><br>'
++'<b>Flip 7.</b> Seven different number cards ends the round for everyone at once and scores a 15 point bonus. Modifiers and action cards never count toward the seven.<br><br>'
++'<b>Freeze.</b> The player you play it on banks the points in front of them and is out of the round.<br><br>'
++'<b>Flip Three.</b> The player you play it on must take the next three cards, one at a time. Stop early on a bust or on seven numbers. A Second Chance drawn during it is kept and used. A Flip Three or Freeze drawn during it waits until all three cards are down.<br><br>'
++'<b>Second Chance.</b> Keep it. If you are then dealt a number you already have, discard the Second Chance and that duplicate instead of busting. One per player; a second one is passed to another active player, or discarded if nobody can take it. All Second Chances are discarded at the end of the round.<br><br>'
++'<b>Modifiers.</b> +2 to +10 add to the sum of your number cards. x2 doubles the sum of your number cards <i>first</i>, then the +2 to +10 cards are added. You cannot bust on a modifier, and you can score with modifiers alone, except x2 on its own scores 0.<br><br>'
++'<b>Round end.</b> The round ends when nobody is active, or the moment someone flips seven numbers.<br><br>'
++'<b>The deck does not reshuffle between rounds.</b> Cards played are set aside and the remaining deck passes to the next dealer. Only when the draw pile runs out are the set-aside cards shuffled into a new deck.<br><br>'
++'<b>Players.</b> The rulebook is for 3 or more. Two players works the same way; the solo option is the rulebook\'s own challenge — score 200 inside five rounds.'
++'</div>';
+
+function renderSetup(){
+  $("counts").innerHTML=[1,2,3,4,5,6].map(n=>'<button data-n="'+n+'"'+(n===G.seatCount?' class="on"':"")+'>'+n+'</button>').join("");
+  $("counts").querySelectorAll("[data-n]").forEach(b=>{ b.onclick=()=>{ G.seatCount=parseInt(b.dataset.n,10); renderSetup(); }; });
+  if(!G.seatTypes.length) G.seatTypes=[true,false,false,false,false,false];
+  let html="";
+  for(let i=0;i<G.seatCount;i++){
+    if(G.seatTypes[i]===undefined) G.seatTypes[i]=false;
+    const human=G.seatTypes[i];
+    const label="Seat "+(i+1);
+    html+='<div class="seat"><span class="nm">'+label+'</span>'
+      +'<div class="seg"><button data-h="'+i+'" class="'+(human?"on":"")+'">Human</button>'
+      +'<button data-c="'+i+'" class="'+(human?"":"on")+'">Computer</button></div></div>';
+  }
+  $("seats").innerHTML=html;
+  $("seats").querySelectorAll("[data-h]").forEach(b=>{ b.onclick=()=>{ G.seatTypes[parseInt(b.dataset.h,10)]=true; renderSetup(); }; });
+  $("seats").querySelectorAll("[data-c]").forEach(b=>{ b.onclick=()=>{ G.seatTypes[parseInt(b.dataset.c,10)]=false; renderSetup(); }; });
+}
+
+function startGame(){
+  G.solo=(G.seatCount===1);
+  G.players=[];
+  let cpu=0,humans=0;
+  for(let i=0;i<G.seatCount;i++){
+    const human=G.solo?true:G.seatTypes[i];
+    let name;
+    if(human){ humans++; name=humans===1?"You":"Player "+(i+1); }
+    else name=CPU_NAMES[cpu++%CPU_NAMES.length];
+    G.players.push(makePlayer(name,human));
+  }
+  G.deck=shuffle(buildDeck()); G.discard=[]; G.round=1; G.dealer=0; G.turn=0;
+  G.log=[]; G.flip7=-1; G.pending=null; G.roundEnd=null; G.phase="round";
+  G.gen=(G.gen||0)+1; const gen=G.gen;
+  $("setup").classList.add("hide");
+  $("game").classList.remove("hide");
+  $("footer").classList.remove("hide");
+  log("Shuffled 94 cards. First to 200 points wins.",true);
+  render();
+  return runGame(gen);
+}
+
+function reset(){
+  G.gen=(G.gen||0)+1;
+  G.phase="setup"; G.players=[]; G.pending=null; G.roundEnd=null; G.log=[];
+  $("setup").classList.remove("hide");
+  $("game").classList.add("hide");
+  $("footer").classList.add("hide");
+  $("modalRoot").innerHTML="";
+  renderSetup(); render();
+}
+
+function openRules(e){
+  if(e) e.preventDefault();
+  $("modalRoot").innerHTML='<div class="modal"><div class="sheet">'+RULES_HTML
+    +'<button class="go" id="closeRules">Close</button></div></div>';
+  $("closeRules").onclick=()=>{ $("modalRoot").innerHTML=""; };
+}
+
+$("startBtn").onclick=startGame;
+$("rulesLink").onclick=openRules;
+renderSetup();
+render();
+</script>
+</body>
+</html>
