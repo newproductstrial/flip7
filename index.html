@@ -169,6 +169,9 @@ footer{
 }
 .banner .t{font-size:12px;letter-spacing:1.2px;text-transform:uppercase;color:#f6d67f}
 .banner .n{font-size:22px;font-weight:800;margin-top:3px}
+.banner .n.small{font-size:18px}
+.banner .n span.st{display:inline-block;white-space:nowrap}
+.banner .n span.sep{color:#c9a94a;padding:0 5px}
 .note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:10px}
 </style>
 </head>
@@ -618,7 +621,7 @@ function renderModal(){
       +'<h2>'+(e.gameOver?(e.win?"Game over":"Challenge over"):"Round "+G.round+" scored")+'</h2>'
       +'<div class="sub2">'+(e.sub||"")+'</div>'
       +'<div class="rows">'+rows+'</div>'
-      +'<div class="banner"><div class="t">'+(e.gameOver?"Final":"Standings")+'</div><div class="n">'+e.standings+'</div></div>'
+      +'<div class="banner"><div class="t">'+(e.gameOver?"Final":"Standings")+'</div><div class="n'+(e.small?" small":"")+'">'+e.standings+'</div></div>'
       +'<button class="go" id="nextBtn">'+(e.gameOver?"Play again":"Next round")+'</button>'
       +'<div class="note">'+e.note+'</div>'
       +'</div></div>';
@@ -649,7 +652,7 @@ function resolveTarget(i){ const p=G.pending; if(!p) return; G.pending=null; p.r
 
 function standings(){
   return G.players.map((p,i)=>({i,t:p.total})).sort((a,b)=>b.t-a.t)
-    .map(x=>G.players[x.i].name+" "+x.t).join(" · ");
+    .map(x=>'<span class="st">'+G.players[x.i].name+' '+x.t+'</span>').join('<span class="sep">·</span>');
 }
 
 function finishRound(){
@@ -679,7 +682,7 @@ function finishRound(){
     }
   }
   return new Promise(res=>{
-    G.roundEnd={rows,gameOver,win,standings:standings(),note,sub:"Round "+G.round+(gameOver?" — final scores and totals":" — scores for this round, then running totals"),resolve:res};
+    G.roundEnd={rows,gameOver,win,standings:standings(),small:G.players.length>3,note,sub:"Round "+G.round+(gameOver?" — final scores and totals":" — scores for this round, then running totals"),resolve:res};
     render();
   }).then(()=>{
     if(gameOver){ G.phase="over"; render(); }
