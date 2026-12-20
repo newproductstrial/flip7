@@ -615,7 +615,7 @@ function renderModal(){
       +'<button class="go" id="nextBtn">'+(e.gameOver?"Play again":"Next round")+'</button>'
       +'<div class="note">'+e.note+'</div>'
       +'</div></div>';
-    $("nextBtn").onclick=()=>{ const r=G.roundEnd.resolve; G.roundEnd=null; render(); r(); };
+    $("nextBtn").onclick=()=>{ const e=G.roundEnd; const r=e.resolve; const over=e.gameOver; G.roundEnd=null; render(); r(); if(over) setTimeout(reset,0); };
     return;
   }
   const p=G.pending;
@@ -672,7 +672,7 @@ function finishRound(){
     }
   }
   return new Promise(res=>{
-    G.roundEnd={rows,gameOver,win,standings:standings(),note,sub:"Round "+G.round+" — scores for this round, then running totals",resolve:res};
+    G.roundEnd={rows,gameOver,win,standings:standings(),note,sub:"Round "+G.round+(gameOver?" — final scores and totals":" — scores for this round, then running totals"),resolve:res};
     render();
   }).then(()=>{
     if(gameOver){ G.phase="over"; render(); }
