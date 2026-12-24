@@ -104,7 +104,7 @@ footer{
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 .srow.head .hname.lead{color:var(--gold)}
-.rn{flex:0 0 26px;width:26px;text-align:center;padding:0;font-weight:800;font-size:11px;color:var(--muted)}
+.rn{flex:0 0 26px;width:26px;text-align:center;padding:0;font-weight:800;font-size:12px;color:var(--muted)}
 .rn.btn{
   height:40px;border-radius:8px;border:1px solid var(--line);background:var(--panel);
   display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;
@@ -150,7 +150,7 @@ footer{
 }
 .tot .cell.lead .v{border-color:var(--gold);background:var(--panel2);color:var(--gold)}
 .tot .over{font-size:7.5px;font-weight:800;letter-spacing:.2px;color:var(--gold);margin-top:2px;text-transform:uppercase}
-.gridhint{font-size:11px;color:#5f7d6f;text-align:center;margin:10px 0 4px;line-height:1.4}
+.gridhint{font-size:11px;color:#5f7d6f;text-align:center;margin:0 0 6px;line-height:1.4}
 
 /* ---------- action bar ---------- */
 .bar{display:flex;gap:8px;max-width:560px;margin:0 auto}
@@ -226,8 +226,8 @@ footer{
     </div>
     <div class="leadline" id="leadLine"></div>
     <div class="cross hide" id="cross"></div>
-    <div id="grid"></div>
     <div class="gridhint">Tap a round number for bust, Flip 7 and delete.</div>
+    <div id="grid"></div>
   </section>
 </main>
 
@@ -406,7 +406,7 @@ function renderGrid(){
           + '<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" enterkeyhint="next"'
           + ' data-c="' + r + ',' + p2 + '" aria-label="' + esc(S.players[p2]) + ' round ' + (r + 1) + '"'
           + ' value="' + (c.n === null ? '' : c.n) + '">'
-          + '<div class="pts' + (c.f7 ? ' gold' : '') + '">' + (c.f7 ? roundPts(r, p2) : (c.n === null ? '' : c.n)) + '</div>'
+          + '<div class="pts' + (c.f7 ? ' gold' : '') + '">' + (c.f7 ? roundPts(r, p2) : '') + '</div>'
           + '</div>';
       }
     }
@@ -451,7 +451,7 @@ function onCellInput(e){
   c.n = v === "" ? null : parseInt(v, 10);
   save();
   var pts = inp.parentElement.querySelector(".pts");
-  pts.textContent = c.f7 ? roundPts(r, p) : (c.n === null ? "" : c.n);
+  pts.textContent = c.f7 ? roundPts(r, p) : "";
   refreshTotals();
 }
 
@@ -508,7 +508,7 @@ function addRound(focus){
   renderAll();
   var rows = $("grid").querySelectorAll(".srow.r");
   var last = rows[rows.length - 1];
-  if(last) last.scrollIntoView({ block: "end" });
+  if(last) last.scrollIntoView({ block: "center" });
   if(focus && last){
     var inp = last.querySelector("input[data-c]");
     if(inp) inp.focus({ preventScroll: true });
