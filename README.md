@@ -4,6 +4,8 @@ A browser version of **Flip 7**, the press-your-luck card game by Eric Olsen, pu
 
 **Play:** open `index.html`, or use the GitHub Pages link for this repo.
 
+**Score keeper:** `scorekeeper.html` keeps the paper scores at the table. Names in, a number per player per round, running totals as you type, busts and the Flip 7 bonus, undo, and it saves in the browser so a locked phone does not lose the game.
+
 Everything is in one file. No build step, no backend, no tracking.
 
 ## Players

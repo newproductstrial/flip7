@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f2b21">
+<title>Flip 7 score keeper</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0c231b; --panel:#12352a; --panel2:#17402f; --line:#235340;
+  --ink:#eef5f0; --muted:#8fb3a3; --gold:#f2c14e; --red:#d9484a;
+  --green:#2f9e5f;
+}
+html,body{height:100%}
+body{
+  margin:0;background:radial-gradient(circle at 50% -10%,#17402f 0%,#0c231b 60%) fixed;
+  color:var(--ink);font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  display:flex;flex-direction:column;height:100dvh;overflow:hidden;
+}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+h1,h2{margin:0;font-weight:700}
+.hide{display:none!important}
+
+/* ---------- header ---------- */
+header{
+  flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:10px 12px;
+  padding-top:calc(10px + env(safe-area-inset-top));
+  border-bottom:1px solid var(--line);background:rgba(12,35,27,.85);backdrop-filter:blur(6px);
+}
+.logo{font-weight:800;letter-spacing:.5px;font-size:17px}
+.logo b{color:var(--gold)}
+.meta{font-size:11.5px;color:var(--muted);margin-left:auto}
+.nav{
+  font-size:11.5px;font-weight:700;color:var(--ink);text-decoration:none;white-space:nowrap;
+  border:1px solid var(--line);border-radius:8px;padding:6px 9px;background:var(--panel);
+}
+.nav:active{background:var(--panel2)}
+
+main{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 10px 4px}
+footer{
+  flex:0 0 auto;border-top:1px solid var(--line);background:rgba(12,35,27,.92);
+  padding:10px 10px calc(10px + env(safe-area-inset-bottom));
+}
+
+/* ---------- setup ---------- */
+.setup{padding:8px 4px 20px;max-width:520px;margin:0 auto}
+.setup h1{font-size:26px;letter-spacing:.5px}
+.setup h1 b{color:var(--gold)}
+.sub{color:var(--muted);font-size:13px;margin:6px 0 18px}
+.field{margin-bottom:16px}
+.label{font-size:11px;text-transform:uppercase;letter-spacing:.9px;color:var(--muted);margin-bottom:7px}
+.counts{display:flex;gap:7px}
+.counts button{
+  flex:1;padding:12px 0;border-radius:11px;background:var(--panel);border:1px solid var(--line);
+  font-weight:700;font-size:16px;
+}
+.counts button.on{background:var(--gold);color:#231a00;border-color:var(--gold)}
+.seat{
+  display:flex;align-items:center;gap:9px;padding:9px 11px;margin-bottom:7px;
+  background:var(--panel);border:1px solid var(--line);border-radius:11px;
+}
+.seat .idx{flex:0 0 14px;font-size:11.5px;font-weight:800;color:var(--muted);text-align:center}
+.seat input.name{
+  flex:1;min-width:0;background:#0b2019;border:1px solid var(--line);border-radius:8px;
+  color:var(--ink);font:inherit;font-size:16px;font-weight:600;padding:9px 10px;
+}
+.seat input.name:focus{outline:none;border-color:var(--gold)}
+.go{
+  width:100%;padding:15px;border-radius:13px;background:var(--gold);color:#231a00;
+  font-weight:800;font-size:16px;letter-spacing:.3px;margin-top:6px;
+}
+.hint{font-size:12px;color:var(--muted);margin-top:12px;line-height:1.5}
+.hint b{color:var(--ink)}
+
+/* ---------- board ---------- */
+.board{max-width:560px;margin:0 auto}
+.bhead{display:flex;align-items:center;gap:8px;margin:2px 0 6px}
+.rt{font-size:11px;text-transform:uppercase;letter-spacing:.9px;color:var(--muted);font-weight:700}
+.rt b{font-size:17px;color:var(--ink);letter-spacing:0;margin-left:4px}
+.mini{
+  margin-left:auto;font-size:11.5px;font-weight:700;color:var(--muted);
+  border:1px solid var(--line);border-radius:8px;padding:6px 9px;background:var(--panel);
+}
+.mini:active{background:var(--panel2)}
+.leadline{font-size:12px;color:var(--muted);margin:0 0 8px;line-height:1.4}
+.leadline b{color:var(--gold)}
+.cross{
+  margin:0 0 8px;padding:9px 11px;border-radius:11px;
+  background:linear-gradient(180deg,#5a4310,#3d2d08);border:1px solid #8a6a18;
+  font-size:12px;color:#f6d67f;line-height:1.45;
+}
+.cross b{color:#ffe6a6}
+
+/* ---------- score grid ---------- */
+.srow{display:flex;gap:4px;align-items:flex-start}
+.srow.head{
+  position:sticky;top:0;z-index:4;background:rgba(12,35,27,.94);backdrop-filter:blur(6px);
+  padding:0 0 5px;border-bottom:1px solid var(--line);align-items:flex-end;
+}
+.srow.head .hname{
+  flex:1 1 0;min-width:0;font-size:10.5px;font-weight:800;text-align:center;
+  line-height:1.15;color:var(--muted);padding:0 1px 3px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.srow.head .hname.lead{color:var(--gold)}
+.rn{flex:0 0 26px;width:26px;text-align:center;padding:0;font-weight:800;font-size:11px;color:var(--muted)}
+.rn.btn{
+  height:40px;border-radius:8px;border:1px solid var(--line);background:var(--panel);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;
+}
+.rn.btn:active{background:var(--panel2)}
+.rn .mk{display:flex;gap:2px;height:6px;margin-top:4px}
+.rn .mk i{width:4px;height:4px;border-radius:50%;background:var(--muted)}
+.rn .mk i.red{background:#e06669}
+.rn .mk i.gold{background:var(--gold)}
+
+.cell{flex:1 1 0;min-width:0}
+.cell input{
+  display:block;width:100%;height:40px;text-align:center;font-family:inherit;
+  font-weight:800;font-size:17px;color:var(--ink);background:#0b2019;
+  border:1px solid var(--line);border-radius:9px;padding:0;appearance:none;
+}
+.cell input:focus{outline:none;border-color:var(--gold);background:#0f2b21}
+.cell.f7 input{border-color:#8a6a18;background:#1a2a1c}
+.cell .pts{
+  height:13px;line-height:13px;font-size:10px;font-weight:700;color:#6d8a7d;
+  text-align:center;overflow:hidden;white-space:nowrap;
+}
+.cell .pts.gold{color:var(--gold)}
+.cell .bustbtn{
+  display:block;width:100%;height:40px;border-radius:9px;
+  border:1px solid #7d3335;background:#3a1618;color:#ff9d9e;
+  font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;
+}
+.cell .pts.bust{color:#e06669}
+
+.srow.tot{
+  position:sticky;bottom:0;z-index:4;background:rgba(12,35,27,.94);backdrop-filter:blur(6px);
+  border-top:1px solid var(--line);padding:7px 0 4px;
+}
+.tlab{
+  flex:0 0 26px;width:26px;text-align:center;padding-top:9px;
+  font-size:8.5px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;color:var(--muted);
+}
+.tot .v{
+  min-height:34px;border-radius:9px;border:1px solid var(--line);background:var(--panel);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-weight:800;font-size:16px;line-height:1.05;padding:2px 0;
+}
+.tot .cell.lead .v{border-color:var(--gold);background:var(--panel2);color:var(--gold)}
+.tot .over{font-size:7.5px;font-weight:800;letter-spacing:.2px;color:var(--gold);margin-top:2px;text-transform:uppercase}
+.gridhint{font-size:11px;color:#5f7d6f;text-align:center;margin:10px 0 4px;line-height:1.4}
+
+/* ---------- action bar ---------- */
+.bar{display:flex;gap:8px;max-width:560px;margin:0 auto}
+.big{flex:1;padding:14px 8px;border-radius:12px;font-weight:800;font-size:16px;letter-spacing:.3px}
+.big.hit{background:var(--gold);color:#231a00;flex:1.8}
+.big.stay{background:var(--panel2);border:1px solid var(--line)}
+.big:disabled{opacity:.35}
+
+/* ---------- sheet ---------- */
+.modal{
+  position:fixed;inset:0;background:rgba(4,14,10,.82);display:flex;align-items:flex-end;
+  justify-content:center;z-index:50;backdrop-filter:blur(3px);
+}
+.sheet{
+  width:100%;max-width:560px;background:var(--panel);border:1px solid var(--line);border-bottom:0;
+  border-radius:18px 18px 0 0;padding:16px 14px calc(18px + env(safe-area-inset-bottom));
+  max-height:88dvh;overflow-y:auto;animation:up .22s ease;
+}
+@keyframes up{from{transform:translateY(28px);opacity:.5}to{transform:none;opacity:1}}
+.sheet h2{font-size:17px;margin-bottom:4px}
+.sub2{font-size:12.5px;color:var(--muted);margin-bottom:14px;line-height:1.45}
+.mrow{display:flex;align-items:center;gap:6px;padding:8px 0;border-bottom:1px solid var(--line)}
+.mrow:last-of-type{border-bottom:0}
+.mrow .mn{flex:1 1 auto;min-width:0;font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mrow .mp{flex:0 0 34px;text-align:right;font-size:14px;font-weight:800;color:var(--gold)}
+.tg{
+  flex:0 0 auto;font-size:11.5px;font-weight:800;padding:10px 8px;border-radius:9px;
+  border:1px solid var(--line);background:#0b2019;color:var(--muted);
+}
+.tg.on-red{background:#3a1618;border-color:#7d3335;color:#ff9d9e}
+.tg.on-gold{background:#4a3708;border-color:#8a6a18;color:var(--gold)}
+.danger{
+  width:100%;padding:13px;border-radius:12px;background:#2a1416;border:1px solid #7d3335;
+  color:#ff9d9e;font-weight:800;font-size:14px;margin-top:10px;
+}
+.alt{background:var(--panel2);border:1px solid var(--line);color:var(--ink)}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">FLIP<b>7</b></div>
+  <div class="meta">Score keeper</div>
+  <a class="nav" href="index.html">Play the game</a>
+</header>
+
+<main id="main">
+  <section class="setup" id="setup">
+    <h1>Score <b>keeper</b></h1>
+    <div class="sub">Names in, scores in, running totals after every round. First to 200 wins.</div>
+
+    <div class="field">
+      <div class="label">Players</div>
+      <div class="counts" id="counts"></div>
+    </div>
+
+    <div class="field">
+      <div class="label">Names</div>
+      <div id="seats"></div>
+    </div>
+
+    <button class="go" id="startBtn">Start scoring</button>
+
+    <div class="hint">
+      Two to six players. Type the number cards in front of a player: a <b>bust</b> scores nothing for the round and a <b>Flip 7</b> adds its 15 point bonus.
+      Tap a round number for those, or to delete the round.
+    </div>
+  </section>
+
+  <section class="board hide" id="board">
+    <div class="bhead">
+      <div class="rt">Round <b id="roundNow">1</b></div>
+      <button class="mini" id="newBtn">New game</button>
+    </div>
+    <div class="leadline" id="leadLine"></div>
+    <div class="cross hide" id="cross"></div>
+    <div id="grid"></div>
+    <div class="gridhint">Tap a round number for bust, Flip 7 and delete.</div>
+  </section>
+</main>
+
+<footer class="hide" id="footer">
+  <div class="bar">
+    <button class="big hit" id="addRound">+ Round</button>
+    <button class="big stay" id="undoBtn">Undo</button>
+  </div>
+</footer>
+
+<div id="modalRoot"></div>
+
+<script>
+"use strict";
+
+/* =====================================================================
+   Flip 7 score keeper.
+   Scoring matches the game on index.html and the official rulebook
+   (The Op, Ruleset Edition 3.1, Eric Olsen): a round scores the number
+   cards in front of you, a bust scores nothing, and flipping seven
+   numbers adds a 15 point bonus. First to 200 at the end of a round.
+   Everything lives in localStorage, no backend.
+   ===================================================================== */
+
+var KEY = "flip7.scorekeeper.v1";
+var MINP = 2, MAXP = 6;
+var S = { players: [], rounds: [], seatCount: 3, names: ["", "", "", "", "", ""] };
+
+function $(id){ return document.getElementById(id); }
+function esc(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+  });
+}
+function num(v){ return typeof v === "number" && isFinite(v) ? Math.max(0, Math.min(999, Math.round(v))) : null; }
+function blankCell(){ return { n: null, bust: false, f7: false }; }
+function normCell(c){
+  return { n: num(c && c.n), bust: !!(c && c.bust), f7: !!(c && c.f7) };
+}
+
+/* ---------------- storage ---------------- */
+function save(){
+  try{
+    localStorage.setItem(KEY, JSON.stringify({ players: S.players, rounds: S.rounds, savedAt: Date.now() }));
+  }catch(e){ /* private mode: the game still works, it just will not survive a reload */ }
+}
+function load(){
+  var raw;
+  try{ raw = localStorage.getItem(KEY); }catch(e){ return false; }
+  if(!raw) return false;
+  var d;
+  try{ d = JSON.parse(raw); }catch(e){ return false; }
+  if(!d || !Array.isArray(d.players) || d.players.length < MINP || d.players.length > MAXP) return false;
+  if(!Array.isArray(d.rounds)) return false;
+  S.players = d.players.map(function(n){ return String(n || "").slice(0, 14); });
+  S.rounds = d.rounds.map(function(row){
+    var out = [];
+    for(var p = 0; p < S.players.length; p++) out.push(normCell(row && row[p]));
+    return out;
+  });
+  S.seatCount = S.players.length;
+  S.names = S.players.slice();
+  return true;
+}
+
+/* ---------------- scoring ---------------- */
+function cell(r, p){
+  var row = S.rounds[r];
+  if(!row) return blankCell();
+  while(row.length <= p) row.push(blankCell());
+  return row[p];
+}
+function roundPts(r, p){
+  var c = cell(r, p);
+  if(c.bust) return 0;
+  return (c.n || 0) + (c.f7 ? 15 : 0);
+}
+function totalOf(p){
+  var t = 0;
+  for(var r = 0; r < S.rounds.length; r++) t += roundPts(r, p);
+  return t;
+}
+function totals(){ return S.players.map(function(_, p){ return totalOf(p); }); }
+function leaderSet(t){
+  var max = 0;
+  t.forEach(function(v){ if(v > max) max = v; });
+  var set = {};
+  if(max > 0) t.forEach(function(v, p){ if(v === max) set[p] = true; });
+  return set;
+}
+
+/* ---------------- setup ---------------- */
+function renderSetup(){
+  var counts = $("counts");
+  counts.innerHTML = "";
+  for(var n = MINP; n <= MAXP; n++){
+    (function(n){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = n;
+      if(n === S.seatCount) b.className = "on";
+      b.onclick = function(){ S.seatCount = n; renderSetup(); };
+      counts.appendChild(b);
+    })(n);
+  }
+  var seats = $("seats");
+  seats.innerHTML = "";
+  for(var i = 0; i < S.seatCount; i++){
+    (function(i){
+      var d = document.createElement("div");
+      d.className = "seat";
+      d.innerHTML = '<span class="idx">' + (i + 1) + '</span>'
+        + '<input class="name" type="text" maxlength="14" autocomplete="off" autocapitalize="words" '
+        + 'placeholder="Player ' + (i + 1) + '" aria-label="Player ' + (i + 1) + ' name" value="'
+        + esc(S.names[i] || "") + '">';
+      var inp = d.querySelector("input");
+      inp.addEventListener("input", function(){ S.names[i] = inp.value; });
+      seats.appendChild(d);
+    })(i);
+  }
+}
+
+function startGame(){
+  var players = [];
+  for(var i = 0; i < S.seatCount; i++){
+    var nm = (S.names[i] || "").trim().slice(0, 14);
+    players.push(nm || ("Player " + (i + 1)));
+  }
+  S.players = players;
+  S.rounds = [];
+  S.rounds.push(players.map(blankCell));
+  save();
+  showBoard();
+}
+
+function showSetup(){
+  $("board").classList.add("hide");
+  $("footer").classList.add("hide");
+  $("setup").classList.remove("hide");
+  renderSetup();
+}
+function showBoard(){
+  $("setup").classList.add("hide");
+  $("board").classList.remove("hide");
+  $("footer").classList.remove("hide");
+  renderAll();
+}
+
+/* ---------------- board ---------------- */
+function renderAll(){ renderGrid(); refreshTotals(); }
+
+function renderGrid(){
+  var n = S.players.length;
+  var html = '<div class="srow head"><div class="rn"></div>';
+  for(var p = 0; p < n; p++){
+    html += '<div class="hname" data-h="' + p + '" title="' + esc(S.players[p]) + '">' + esc(S.players[p]) + '</div>';
+  }
+  html += '</div>';
+
+  for(var r = 0; r < S.rounds.length; r++){
+    var row = S.rounds[r];
+    var anyBust = false, anyF7 = false;
+    for(var q = 0; q < row.length; q++){ if(row[q].bust) anyBust = true; if(row[q].f7) anyF7 = true; }
+    html += '<div class="srow r" data-r="' + r + '">';
+    html += '<button class="rn btn" type="button" data-round="' + r + '" aria-label="Round ' + (r + 1) + ' options">'
+      + (r + 1)
+      + '<span class="mk">' + (anyBust ? '<i class="red"></i>' : '') + (anyF7 ? '<i class="gold"></i>' : '') + '</span>'
+      + '</button>';
+    for(var p2 = 0; p2 < n; p2++){
+      var c = cell(r, p2);
+      if(c.bust){
+        html += '<div class="cell"><button class="bustbtn" type="button" data-unbust="' + r + ',' + p2 + '">bust</button>'
+          + '<div class="pts bust">0</div></div>';
+      }else{
+        html += '<div class="cell' + (c.f7 ? ' f7' : '') + '">'
+          + '<input type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" enterkeyhint="next"'
+          + ' data-c="' + r + ',' + p2 + '" aria-label="' + esc(S.players[p2]) + ' round ' + (r + 1) + '"'
+          + ' value="' + (c.n === null ? '' : c.n) + '">'
+          + '<div class="pts' + (c.f7 ? ' gold' : '') + '">' + (c.f7 ? roundPts(r, p2) : (c.n === null ? '' : c.n)) + '</div>'
+          + '</div>';
+      }
+    }
+    html += '</div>';
+  }
+
+  html += '<div class="srow tot" id="totRow"><div class="tlab">Total</div>';
+  for(var p3 = 0; p3 < n; p3++){
+    html += '<div class="cell" data-t="' + p3 + '"><div class="v">0</div></div>';
+  }
+  html += '</div>';
+
+  $("grid").innerHTML = html;
+
+  $("grid").querySelectorAll("input[data-c]").forEach(function(inp){
+    inp.addEventListener("input", onCellInput);
+    inp.addEventListener("focus", function(){ inp.select(); });
+    inp.addEventListener("keydown", onCellKey);
+  });
+  $("grid").querySelectorAll("[data-unbust]").forEach(function(b){
+    b.onclick = function(){
+      var parts = b.dataset.unbust.split(",");
+      var c = cell(+parts[0], +parts[1]);
+      c.bust = false;
+      save(); renderGrid();
+      var inp = $("grid").querySelector('input[data-c="' + b.dataset.unbust + '"]');
+      if(inp) inp.focus();
+    };
+  });
+  $("grid").querySelectorAll("[data-round]").forEach(function(b){
+    b.onclick = function(){ openRound(+b.dataset.round); };
+  });
+}
+
+function onCellInput(e){
+  var inp = e.target;
+  var parts = inp.dataset.c.split(",");
+  var r = +parts[0], p = +parts[1];
+  var v = inp.value.replace(/[^0-9]/g, "").slice(0, 3).replace(/^0+(?=\d)/, "");
+  if(inp.value !== v) inp.value = v;
+  var c = cell(r, p);
+  c.n = v === "" ? null : parseInt(v, 10);
+  save();
+  var pts = inp.parentElement.querySelector(".pts");
+  pts.textContent = c.f7 ? roundPts(r, p) : (c.n === null ? "" : c.n);
+  refreshTotals();
+}
+
+function onCellKey(e){
+  if(e.key !== "Enter") return;
+  e.preventDefault();
+  var all = Array.prototype.slice.call($("grid").querySelectorAll("input[data-c]"));
+  var i = all.indexOf(e.target);
+  var next = all[i + 1];
+  if(next) next.focus();
+  else e.target.blur();
+}
+
+function refreshTotals(){
+  var t = totals();
+  var lead = leaderSet(t);
+
+  $("grid").querySelectorAll("#totRow .cell").forEach(function(el){
+    var p = +el.dataset.t;
+    var v = el.querySelector(".v");
+    el.classList.toggle("lead", !!lead[p]);
+    v.innerHTML = t[p] + (t[p] >= 200 ? '<span class="over">past 200</span>' : '');
+  });
+  $("grid").querySelectorAll(".srow.head .hname").forEach(function(el){
+    el.classList.toggle("lead", !!lead[+el.dataset.h]);
+  });
+
+  var max = 0;
+  t.forEach(function(v){ if(v > max) max = v; });
+  var names = [];
+  if(max > 0) t.forEach(function(v, p){ if(v === max) names.push("<b>" + esc(S.players[p]) + " " + v + "</b>"); });
+  $("leadLine").innerHTML = max > 0
+    ? "Leading: " + names.join(" &middot; ")
+    : "No scores yet. Type a score in round 1.";
+
+  var over = [];
+  t.forEach(function(v, p){ if(v >= 200) over.push("<b>" + esc(S.players[p]) + " " + v + "</b>"); });
+  var cross = $("cross");
+  if(over.length){
+    cross.classList.remove("hide");
+    cross.innerHTML = "Past 200: " + over.join(" &middot; ") + ". The highest total takes it at the end of a round. Keep adding rounds if you are still playing.";
+  }else{
+    cross.classList.add("hide");
+  }
+
+  $("roundNow").textContent = Math.max(1, S.rounds.length);
+  $("undoBtn").disabled = S.rounds.length === 0;
+}
+
+/* ---------------- rounds ---------------- */
+function addRound(focus){
+  S.rounds.push(S.players.map(blankCell));
+  save();
+  renderAll();
+  var rows = $("grid").querySelectorAll(".srow.r");
+  var last = rows[rows.length - 1];
+  if(last) last.scrollIntoView({ block: "end" });
+  if(focus && last){
+    var inp = last.querySelector("input[data-c]");
+    if(inp) inp.focus({ preventScroll: true });
+  }
+}
+function undoRound(){
+  if(!S.rounds.length) return;
+  S.rounds.pop();
+  save();
+  renderAll();
+}
+
+function closeSheet(){ $("modalRoot").innerHTML = ""; }
+
+function openRound(r){
+  if(!S.rounds[r]) return;
+  var html = '<div class="modal" data-bg="1"><div class="sheet">'
+    + '<h2>Round ' + (r + 1) + '</h2>'
+    + '<div class="sub2">Bust scores nothing for the round. Flip 7 adds the 15 point bonus to the number cards.</div>';
+  for(var p = 0; p < S.players.length; p++){
+    var c = cell(r, p);
+    html += '<div class="mrow">'
+      + '<div class="mn">' + esc(S.players[p]) + '</div>'
+      + '<button class="tg' + (c.bust ? ' on-red' : '') + '" type="button" data-bust="' + p + '">Bust</button>'
+      + '<button class="tg' + (c.f7 ? ' on-gold' : '') + '" type="button" data-f7="' + p + '">Flip 7 +15</button>'
+      + '<div class="mp">' + roundPts(r, p) + '</div>'
+      + '</div>';
+  }
+  html += '<button class="go" id="sheetDone">Done</button>'
+    + '<button class="danger" id="delRound">Delete round ' + (r + 1) + '</button>'
+    + '</div></div>';
+  $("modalRoot").innerHTML = html;
+
+  var modal = $("modalRoot").querySelector(".modal");
+  modal.addEventListener("click", function(e){ if(e.target === modal) closeSheet(); });
+  $("sheetDone").onclick = closeSheet;
+  $("delRound").onclick = function(){
+    S.rounds.splice(r, 1);
+    save(); closeSheet(); renderAll();
+  };
+  $("modalRoot").querySelectorAll("[data-bust]").forEach(function(b){
+    b.onclick = function(){
+      var c = cell(r, +b.dataset.bust);
+      c.bust = !c.bust;
+      if(c.bust) c.n = null;
+      save(); renderAll(); openRound(r);
+    };
+  });
+  $("modalRoot").querySelectorAll("[data-f7]").forEach(function(b){
+    b.onclick = function(){
+      var c = cell(r, +b.dataset.f7);
+      c.f7 = !c.f7;
+      save(); renderAll(); openRound(r);
+    };
+  });
+}
+
+function openNew(){
+  $("modalRoot").innerHTML = '<div class="modal" data-bg="1"><div class="sheet">'
+    + '<h2>New game</h2>'
+    + '<div class="sub2">Clear the board and start again.</div>'
+    + '<button class="go" id="ngSame">Clear scores, keep these names</button>'
+    + '<button class="go alt" id="ngNames">Back to names</button>'
+    + '<button class="danger" id="ngCancel">Cancel</button>'
+    + '</div></div>';
+  var modal = $("modalRoot").querySelector(".modal");
+  modal.addEventListener("click", function(e){ if(e.target === modal) closeSheet(); });
+  $("ngCancel").onclick = closeSheet;
+  $("ngSame").onclick = function(){
+    S.names = S.players.slice();
+    S.seatCount = S.players.length;
+    S.rounds = [S.players.map(blankCell)];
+    save(); closeSheet(); renderAll();
+  };
+  $("ngNames").onclick = function(){
+    S.names = S.players.slice();
+    S.seatCount = S.players.length;
+    S.rounds = [];
+    save(); closeSheet(); showSetup();
+  };
+}
+
+/* ---------------- boot ---------------- */
+$("startBtn").onclick = startGame;
+$("addRound").onclick = function(){ addRound(true); };
+$("undoBtn").onclick = undoRound;
+$("newBtn").onclick = openNew;
+
+if(load()){
+  showBoard();
+}else{
+  showSetup();
+}
+</script>
+</body>
+</html>
