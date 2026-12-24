@@ -50,7 +50,7 @@ footer{
 .sub{color:var(--muted);font-size:13px;margin:6px 0 18px}
 .field{margin-bottom:16px}
 .label{font-size:11px;text-transform:uppercase;letter-spacing:.9px;color:var(--muted);margin-bottom:7px}
-.counts{display:flex;gap:7px}
+.counts{display:grid;grid-template-columns:repeat(6,1fr);gap:7px}
 .counts button{
   flex:1;padding:12px 0;border-radius:11px;background:var(--panel);border:1px solid var(--line);
   font-weight:700;font-size:16px;
@@ -93,9 +93,16 @@ footer{
 .cross b{color:#ffe6a6}
 
 /* ---------- score grid ---------- */
-.srow{display:flex;gap:4px;align-items:flex-start}
+#grid{
+  display:flex;flex-direction:column;margin:0 auto;width:100%;
+  height:min(45vh,calc(100dvh - 330px));min-height:220px;
+  overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;scrollbar-color:var(--line) transparent;
+}
+.srow{display:flex;gap:4px;align-items:flex-start;width:100%;min-width:100%;flex:0 0 auto}
+.srow.wide{width:max-content;min-width:max-content}
 .srow.head{
-  position:sticky;top:0;z-index:4;background:rgba(12,35,27,.94);backdrop-filter:blur(6px);
+  position:sticky;top:0;z-index:4;background:rgba(12,35,27,.96);backdrop-filter:blur(6px);
   padding:0 0 5px;border-bottom:1px solid var(--line);align-items:flex-end;
 }
 .srow.head .hname{
@@ -104,7 +111,9 @@ footer{
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 .srow.head .hname.lead{color:var(--gold)}
-.rn{flex:0 0 26px;width:26px;text-align:center;padding:0;font-weight:800;font-size:12px;color:var(--muted)}
+.srow.wide .hname,.srow.wide .cell{flex:0 0 54px;width:54px;min-width:54px}
+.rn{position:sticky;left:0;z-index:3;flex:0 0 32px;width:32px;text-align:center;padding:0;font-weight:800;font-size:12px;color:var(--muted);background:var(--bg)}
+.srow.head .rn{z-index:6;background:#0c231b}
 .rn.btn{
   height:40px;border-radius:8px;border:1px solid var(--line);background:var(--panel);
   display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;
@@ -136,12 +145,12 @@ footer{
 .cell .pts.bust{color:#e06669}
 
 .srow.tot{
-  position:sticky;bottom:0;z-index:4;background:rgba(12,35,27,.94);backdrop-filter:blur(6px);
+  position:sticky;bottom:0;z-index:4;margin-top:auto;background:rgba(12,35,27,.97);backdrop-filter:blur(6px);
   border-top:1px solid var(--line);padding:7px 0 4px;
 }
 .tlab{
-  flex:0 0 26px;width:26px;text-align:center;padding-top:9px;
-  font-size:8.5px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;color:var(--muted);
+  position:sticky;left:0;z-index:6;flex:0 0 32px;width:32px;text-align:center;padding-top:9px;
+  font-size:8.5px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;color:var(--muted);background:#0c231b;
 }
 .tot .v{
   min-height:34px;border-radius:9px;border:1px solid var(--line);background:var(--panel);
@@ -214,7 +223,7 @@ footer{
     <button class="go" id="startBtn">Start scoring</button>
 
     <div class="hint">
-      Two to six players. Type the number cards in front of a player: a <b>bust</b> scores nothing for the round and a <b>Flip 7</b> adds its 15 point bonus.
+      Two to twelve players. Type the number cards in front of a player: a <b>bust</b> scores nothing for the round and a <b>Flip 7</b> adds its 15 point bonus.
       Tap a round number for those, or to delete the round.
     </div>
   </section>
@@ -226,7 +235,7 @@ footer{
     </div>
     <div class="leadline" id="leadLine"></div>
     <div class="cross hide" id="cross"></div>
-    <div class="gridhint">Tap a round number for bust, Flip 7 and delete.</div>
+    <div class="gridhint" id="gridHint">Tap a round number for bust, Flip 7 and delete.</div>
     <div id="grid"></div>
   </section>
 </main>
@@ -253,8 +262,8 @@ footer{
    ===================================================================== */
 
 var KEY = "flip7.scorekeeper.v1";
-var MINP = 2, MAXP = 6;
-var S = { players: [], rounds: [], seatCount: 3, names: ["", "", "", "", "", ""] };
+var MINP = 2, MAXP = 12;
+var S = { players: [], rounds: [], seatCount: 3, names: ["", "", "", "", "", "", "", "", "", "", "", ""] };
 
 function $(id){ return document.getElementById(id); }
 function esc(s){
@@ -381,7 +390,11 @@ function renderAll(){ renderGrid(); refreshTotals(); }
 
 function renderGrid(){
   var n = S.players.length;
-  var html = '<div class="srow head"><div class="rn"></div>';
+  var widthClass = n > 6 ? " wide" : "";
+  $("gridHint").textContent = n > 6
+    ? "Swipe the player columns sideways. Round numbers and Total stay pinned. Tap a round number for bust, Flip 7 and delete."
+    : "Tap a round number for bust, Flip 7 and delete.";
+  var html = '<div class="srow head' + widthClass + '"><div class="rn"></div>';
   for(var p = 0; p < n; p++){
     html += '<div class="hname" data-h="' + p + '" title="' + esc(S.players[p]) + '">' + esc(S.players[p]) + '</div>';
   }
@@ -391,7 +404,7 @@ function renderGrid(){
     var row = S.rounds[r];
     var anyBust = false, anyF7 = false;
     for(var q = 0; q < row.length; q++){ if(row[q].bust) anyBust = true; if(row[q].f7) anyF7 = true; }
-    html += '<div class="srow r" data-r="' + r + '">';
+    html += '<div class="srow r' + widthClass + '" data-r="' + r + '">';
     html += '<button class="rn btn" type="button" data-round="' + r + '" aria-label="Round ' + (r + 1) + ' options">'
       + (r + 1)
       + '<span class="mk">' + (anyBust ? '<i class="red"></i>' : '') + (anyF7 ? '<i class="gold"></i>' : '') + '</span>'
@@ -413,7 +426,7 @@ function renderGrid(){
     html += '</div>';
   }
 
-  html += '<div class="srow tot" id="totRow"><div class="tlab">Total</div>';
+  html += '<div class="srow tot' + widthClass + '" id="totRow"><div class="tlab">Total</div>';
   for(var p3 = 0; p3 < n; p3++){
     html += '<div class="cell" data-t="' + p3 + '"><div class="v">0</div></div>';
   }
